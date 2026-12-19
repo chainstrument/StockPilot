@@ -1,0 +1,18 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # API sans état : aucune session (l'authentification passera par JWT)
+    session: false
+
+    serializer:
+        default_context:
+            # Champs inconnus refusés lors de la désérialisation des DTO
+            allow_extra_attributes: false
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true

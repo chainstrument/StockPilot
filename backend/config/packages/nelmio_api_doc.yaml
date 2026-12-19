@@ -1,0 +1,10 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: StockPilot API
+            description: API REST de gestion de stock et de réassort multi-points de vente.
+            version: 0.1.0
+    areas:
+        # Documente toutes les routes de l'API, sauf la documentation elle-même
+        path_patterns:
+            - ^/api(?!/doc)
