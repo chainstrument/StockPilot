@@ -87,6 +87,8 @@ StockPilot couvre ce cycle de bout en bout :
 ```
 
 - L'API est **stateless** et documentée (OpenAPI via NelmioApiDocBundle).
+- L'API se connecte avec le **rôle PostgreSQL `stockpilot_app`**, qui ne peut ni modifier le schéma, ni modifier ou supprimer un mouvement. Seules les migrations et les fixtures utilisent le propriétaire du schéma.
+- Les règles de gestion essentielles sont aussi des **contraintes en base** (`CHECK`, index uniques partiels) : stock jamais négatif, signe des mouvements, un seul entrepôt actif, une seule proposition en attente par produit et magasin.
 - La logique métier est dans des **services** dédiés, pas dans les contrôleurs.
 - Le module Python se connecte avec un **rôle PostgreSQL dédié** qui n'a que le droit `SELECT` sur les tables métier. Il n'écrit dans aucune table directement : il enregistre ses résultats dans `kpi_snapshot` en appelant une fonction `SECURITY DEFINER`, sur laquelle il n'a que le droit `EXECUTE`.
 
@@ -157,15 +159,18 @@ Les ports ne sont ouverts que sur `127.0.0.1`. En cas de conflit avec un autre p
 
 ### Comptes de démonstration
 
-Créés par les fixtures, **uniquement en environnement de développement** :
+Créés par les fixtures (`make install` ou `make fixtures`), **uniquement en développement et en test** :
 
-| Rôle | Identifiant |
-|---|---|
-| Admin | `admin@stockpilot.local` |
-| Manager | `manager@stockpilot.local` |
-| Lecture seule | `viewer@stockpilot.local` |
+| Rôle | Identifiant | Rattachement |
+|---|---|---|
+| Administrateur | `admin@stockpilot.local` | — |
+| Gestionnaire | `entrepot@stockpilot.local` | Entrepôt central |
+| Gestionnaire | `magasins@stockpilot.local` | Les cinq magasins |
+| Lecteur | `lecteur@stockpilot.local` | — |
 
-Les mots de passe de démo sont définis dans `backend/src/DataFixtures/` et ne doivent jamais être réutilisés ailleurs.
+Le mot de passe de démonstration est défini dans [`AppFixtures`](backend/src/DataFixtures/AppFixtures.php) et ne doit jamais être réutilisé ailleurs.
+
+Les fixtures simulent 60 jours d'activité d'une enseigne de bricolage fictive : 82 produits, un entrepôt, cinq magasins, environ 12 000 mouvements. Toutes les données sont générées.
 
 ---
 

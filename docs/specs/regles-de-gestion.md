@@ -28,7 +28,7 @@ Chaque règle porte un identifiant stable `RG-<domaine>-<numéro>`, que citent l
 
 | ID | Règle |
 |---|---|
-| RG-MVT-01 | Types de mouvements :<br>• `RECEPTION` (+) : entrepôt uniquement<br>• `VENTE` (−) : magasins uniquement, avec le prix unitaire de vente au moment de la vente<br>• `PERTE` (−) : casse, vol ou péremption, motif obligatoire<br>• `TRANSFERT_SORTIE` (−) et `TRANSFERT_ENTREE` (+) : créés uniquement par un transfert<br>• `AJUSTEMENT` (±) : créé uniquement par un inventaire |
+| RG-MVT-01 | Types de mouvements :<br>• `RECEPTION` (+) : entrepôt uniquement<br>• `VENTE` (−) : magasins uniquement, avec le prix unitaire de vente au moment de la vente<br>• `PERTE` (−) : motif obligatoire (casse, vol, péremption ou autre)<br>• `TRANSFERT_SORTIE` (−) et `TRANSFERT_ENTREE` (+) : créés uniquement par un transfert<br>• `AJUSTEMENT` (±) : créé uniquement par un inventaire |
 | RG-MVT-02 | La quantité saisie est un entier strictement positif. Le signe découle du type, sauf pour l'ajustement, qui est signé. |
 | RG-MVT-03 | Un mouvement n'est **jamais modifié ni supprimé**. Une erreur se corrige par un inventaire, qui crée un ajustement. |
 | RG-MVT-04 | Le stock ne peut pas devenir négatif. Un mouvement qui le rendrait négatif est refusé, avec un message qui indique le stock disponible. |
@@ -62,7 +62,7 @@ stateDiagram-v2
 | RG-REA-05 | **Recalcul** : pour une proposition en attente que personne n'a modifiée, la quantité est recalculée. Si le besoin a disparu (stock ≥ seuil), elle passe à `ANNULEE`. Une proposition dont un gestionnaire a modifié la quantité n'est plus recalculée. |
 | RG-REA-06 | Le calcul est lancé par la commande `app:replenishment:compute`, planifiée toutes les heures (Symfony Scheduler) et déclenchable par un administrateur depuis l'interface. Il est **idempotent** : deux exécutions de suite, sans mouvement entre elles, donnent le même résultat. Un verrou (Symfony Lock) empêche deux calculs simultanés. |
 | RG-REA-07 | **Validation** : la quantité retenue peut être modifiée (1 ≤ quantité ≤ stock de l'entrepôt). Le stock de l'entrepôt est revérifié au moment de la validation, sous verrou. La validation crée un transfert (`TRANSFERT_SORTIE` à l'entrepôt, `TRANSFERT_ENTREE` au magasin) dans une seule transaction : tout est enregistré, ou rien. |
-| RG-REA-08 | **Refus** : un motif est obligatoire (liste fermée et commentaire libre). |
+| RG-REA-08 | **Refus** : un motif est obligatoire, choisi dans une liste fermée (stock réservé, produit en fin de vie, quantité inadaptée, autre), avec un commentaire libre facultatif. |
 | RG-REA-09 | Les décisions (validation, modification de quantité, refus) sont enregistrées dans le journal d'audit. |
 
 ## 5. Import et export CSV (`IMP`)
