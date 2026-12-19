@@ -81,3 +81,39 @@ jobs:
         run: |
           bin/console doctrine:database:create --env=test --if-not-exists
           bin/phpunit
+
+  frontend:
+    name: Front-end (Vue.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Oxlint et ESLint
+        run: npm run check:lint
+
+      - name: Prettier
+        run: npm run check:format
+
+      - name: Types (vue-tsc)
+        run: npm run type-check
+
+      - name: Vitest
+        run: npm test
+
+      - name: Build
+        run: npm run build-only

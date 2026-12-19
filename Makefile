@@ -1,11 +1,12 @@
 .DEFAULT_GOAL := help
-.PHONY: help install build up urls down restart logs ps sh psql reset deps db console test test-back lint lint-back cs-fix
+.PHONY: help install build up urls down restart logs ps sh psql reset deps db console test test-back test-front lint lint-back lint-front cs-fix format
 
 -include .env
 
 COMPOSE := docker compose
 PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
+NPM     := $(COMPOSE) exec frontend npm run -s
 
 help: ## Affiche cette aide
 	@grep -E '^[a-z-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -69,18 +70,29 @@ db: ## Crée la base et applique les migrations
 console: ## Lance une commande Symfony : make console c="debug:router"
 	$(CONSOLE) $(c)
 
-test: test-back ## Lance tous les tests
+test: test-back test-front ## Lance tous les tests
 
 test-back: ## Lance les tests PHPUnit
 	$(CONSOLE) doctrine:database:create --env=test --if-not-exists -q
 	$(PHP) bin/phpunit
 
-lint: lint-back ## Lance l'analyse statique
+test-front: ## Lance les tests Vitest
+	$(NPM) test
+
+lint: lint-back lint-front ## Lance l'analyse statique
 
 lint-back: ## PHPStan et PHP-CS-Fixer (vérification seule)
 	$(CONSOLE) cache:warmup --env=dev -q
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=512M
 	$(PHP) vendor/bin/php-cs-fixer fix --dry-run --diff
 
+lint-front: ## Oxlint, ESLint, Prettier et vérification des types
+	$(NPM) check:lint
+	$(NPM) check:format
+	$(NPM) type-check
+
 cs-fix: ## Corrige le style du code PHP
 	$(PHP) vendor/bin/php-cs-fixer fix
+
+format: ## Corrige le style du code front (Prettier)
+	$(NPM) format
