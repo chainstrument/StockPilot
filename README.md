@@ -1,5 +1,7 @@
 # StockPilot
 
+[![CI](https://github.com/chainstrument/StockPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/chainstrument/StockPilot/actions/workflows/ci.yml)
+
 > Application web de gestion de stock et de réassort multi-points de vente.
 > API REST Symfony · Front Vue.js · PostgreSQL · Docker · Statistiques Python · CI/CD
 
@@ -63,7 +65,7 @@ StockPilot couvre ce cycle de bout en bout :
 | Statistiques | Python 3.12, psycopg, pandas |
 | Infrastructure | Docker, Docker Compose, Nginx |
 | Qualité | PHPUnit, PHPStan, PHP-CS-Fixer, ESLint, Vitest |
-| CI/CD | GitHub Actions (et `.gitlab-ci.yml` équivalent) |
+| CI/CD | GitHub Actions |
 
 ---
 
@@ -122,7 +124,6 @@ stockpilot/
 ├── compose.yaml
 ├── Makefile
 ├── .github/workflows/ci.yml
-├── .gitlab-ci.yml
 └── README.md
 ```
 
@@ -199,12 +200,18 @@ Les requêtes d'agrégation sont écrites en SQL PostgreSQL (fonctions de fenêt
 
 ## Qualité et CI/CD
 
-À chaque push et pull request, le pipeline exécute :
+À chaque push sur `main` et sur chaque pull request, le pipeline ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) exécute :
 
-1. Installation des dépendances (avec cache)
-2. Analyse statique : PHPStan (niveau 8), PHP-CS-Fixer, ESLint
-3. Tests : PHPUnit (avec une base PostgreSQL de test), Vitest, pytest
-4. Build des images Docker
+| Étape | Back-end | Front-end | Analytics |
+|---|---|---|---|
+| Dépendances (avec cache) | Composer | npm *(T-03)* | pip *(US-21)* |
+| Style | PHP-CS-Fixer | ESLint *(T-03)* | — |
+| Analyse statique | PHPStan niveau 8 | vue-tsc *(T-03)* | — |
+| Tests | PHPUnit, avec un PostgreSQL 16 de test | Vitest *(T-03)* | pytest *(US-21)* |
+
+À venir (T-08) : audits de dépendances, détection de secrets, build des images Docker, couverture de code.
+
+La CI doit être verte pour fusionner une pull request dans `main`.
 
 Objectif de couverture : **80 %** sur `backend/src/Service/`.
 
