@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install build up urls down restart logs ps sh psql reset deps db console test test-back test-front lint lint-back lint-front cs-fix format
+.PHONY: help env install build up urls down restart logs ps sh psql reset deps db db-roles fixtures console test test-back test-front lint lint-back lint-front cs-fix format
 
 -include .env
 
@@ -8,25 +8,24 @@ PHP     := $(COMPOSE) exec php
 CONSOLE := $(PHP) bin/console
 NPM     := $(COMPOSE) exec frontend npm run -s
 
+# Commande lancée avec le propriétaire du schéma (migrations, fixtures) au lieu du rôle applicatif
+AS_OWNER := $(COMPOSE) exec php sh -c 'DATABASE_URL="$$DATABASE_OWNER_URL" exec "$$@"' proprietaire
+
 help: ## Affiche cette aide
 	@grep -E '^[a-z-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-.env:
-	@sed -e "s/^HOST_UID=.*/HOST_UID=$$(id -u)/" \
-	     -e "s/^HOST_GID=.*/HOST_GID=$$(id -g)/" \
-	     -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')/" \
-	     .env.dist > .env
-	@echo ".env créé, avec un mot de passe PostgreSQL aléatoire."
+env:
+	@sh docker/env.sh
 
-install: .env build ## Installe tout : .env, images, dépendances, base de données
+install: env build ## Installe tout : images, dépendances, base, données de démo
 	$(COMPOSE) up -d --wait
-	$(MAKE) deps db
+	$(MAKE) deps db fixtures
 	@$(MAKE) -s urls
 
-build: .env ## Construit les images Docker
+build: env ## Construit les images Docker
 	$(COMPOSE) build --pull
 
-up: .env ## Démarre l'environnement
+up: env ## Démarre l'environnement
 	$(COMPOSE) up -d --wait
 	@$(MAKE) -s urls
 
@@ -63,17 +62,27 @@ reset: ## Supprime la base locale et réinstalle tout
 deps: ## Installe les dépendances Composer
 	$(PHP) composer install --no-interaction
 
-db: ## Crée la base et applique les migrations
-	$(CONSOLE) doctrine:database:create --if-not-exists
-	$(CONSOLE) doctrine:migrations:migrate --no-interaction --allow-no-migration
+db: ## Crée la base, le rôle applicatif, et applique les migrations
+	$(AS_OWNER) bin/console doctrine:database:create --if-not-exists
+	@$(MAKE) -s db-roles BASE=$(POSTGRES_DB)
+	$(AS_OWNER) bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+db-roles:
+	$(COMPOSE) exec -T database psql -q -v ON_ERROR_STOP=1 -v app_password='$(POSTGRES_APP_PASSWORD)' \
+		-U $(POSTGRES_USER) -d $(BASE) < docker/postgres/roles.sql
+
+fixtures: ## Recharge les données de démonstration (efface les données existantes)
+	$(AS_OWNER) bin/console doctrine:fixtures:load --no-interaction
 
 console: ## Lance une commande Symfony : make console c="debug:router"
 	$(CONSOLE) $(c)
 
 test: test-back test-front ## Lance tous les tests
 
-test-back: ## Lance les tests PHPUnit
-	$(CONSOLE) doctrine:database:create --env=test --if-not-exists -q
+test-back: ## Lance les tests PHPUnit (base de test à jour, rôle applicatif)
+	$(AS_OWNER) bin/console doctrine:database:create --env=test --if-not-exists -q
+	@$(MAKE) -s db-roles BASE=$(POSTGRES_DB)_test
+	$(AS_OWNER) bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration -q
 	$(PHP) bin/phpunit
 
 test-front: ## Lance les tests Vitest

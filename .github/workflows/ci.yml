@@ -41,7 +41,10 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://stockpilot:ci@127.0.0.1:5432/stockpilot?serverVersion=16&charset=utf8
+      # Comme en développement : l'application utilise le rôle applicatif,
+      # les migrations le propriétaire du schéma
+      DATABASE_URL: postgresql://stockpilot_app:ci-app@127.0.0.1:5432/stockpilot?serverVersion=16&charset=utf8
+      DATABASE_OWNER_URL: postgresql://stockpilot:ci@127.0.0.1:5432/stockpilot?serverVersion=16&charset=utf8
 
     steps:
       # Actions épinglées sur l'empreinte de leur commit (protection contre une étiquette déplacée)
@@ -77,10 +80,20 @@ jobs:
           bin/console cache:warmup --env=dev
           vendor/bin/phpstan analyse --no-progress --memory-limit=512M
 
-      - name: PHPUnit
+      - name: Base de test (propriétaire du schéma)
+        env:
+          PGPASSWORD: ci
         run: |
-          bin/console doctrine:database:create --env=test --if-not-exists
-          bin/phpunit
+          DATABASE_URL="$DATABASE_OWNER_URL" bin/console doctrine:database:create --env=test --if-not-exists
+          psql -h 127.0.0.1 -U stockpilot -d stockpilot_test -q -v ON_ERROR_STOP=1 -v app_password=ci-app \
+            -f ../docker/postgres/roles.sql
+          DATABASE_URL="$DATABASE_OWNER_URL" bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      - name: Schéma conforme aux entités
+        run: bin/console doctrine:schema:validate --env=test
+
+      - name: PHPUnit (rôle applicatif)
+        run: bin/phpunit
 
   frontend:
     name: Front-end (Vue.js)

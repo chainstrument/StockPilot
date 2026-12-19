@@ -13,7 +13,10 @@ services:
     volumes:
       - ./backend:/var/www/backend
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?serverVersion=16&charset=utf8
+      # L'API se connecte avec le rôle applicatif, sans droit sur le schéma
+      DATABASE_URL: postgresql://stockpilot_app:${POSTGRES_APP_PASSWORD}@database:5432/${POSTGRES_DB}?serverVersion=16&charset=utf8
+      # Propriétaire du schéma : migrations et fixtures uniquement (voir Makefile)
+      DATABASE_OWNER_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?serverVersion=16&charset=utf8
       MAILER_DSN: smtp://mailer:1025
     depends_on:
       database:
