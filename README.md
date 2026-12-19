@@ -1,0 +1,232 @@
+# StockPilot
+
+> Application web de gestion de stock et de réassort multi-points de vente.
+> API REST Symfony · Front Vue.js · PostgreSQL · Docker · Statistiques Python · CI/CD
+
+---
+
+## Contexte métier
+
+Un distributeur approvisionne plusieurs points de vente depuis un entrepôt central. Chaque point de vente a un **seuil de réassort** par produit : quand son stock passe sous ce seuil, une **proposition de réassort** est générée automatiquement. Un gestionnaire la valide, la modifie ou la refuse.
+
+StockPilot couvre ce cycle de bout en bout :
+
+1. Suivi du catalogue produits et des stocks par point de vente
+2. Enregistrement des mouvements (entrées, sorties, transferts, ajustements d'inventaire)
+3. Calcul automatique des besoins de réassort
+4. Validation des propositions et génération des transferts
+5. Tableaux de bord et indicateurs (ruptures, rotation des stocks, couverture en jours)
+
+---
+
+## Fonctionnalités
+
+### Catalogue
+- [ ] CRUD produits (référence, EAN, libellé, catégorie, prix d'achat, prix de vente, actif/inactif)
+- [ ] Catégories de produits
+- [ ] Import du catalogue par fichier CSV (validation ligne par ligne, rapport d'erreurs)
+- [ ] Export CSV du catalogue
+
+### Points de vente et stocks
+- [ ] CRUD points de vente (code, nom, ville, type : entrepôt ou magasin)
+- [ ] Stock courant par produit et par point de vente
+- [ ] Seuil de réassort et quantité cible par produit et par point de vente
+- [ ] Historique des mouvements de stock (type, quantité, date, utilisateur, commentaire)
+- [ ] Le stock courant est toujours égal à la somme des mouvements (pas de modification directe)
+
+### Réassort
+- [ ] Commande Symfony `app:replenishment:compute` qui calcule les propositions de réassort
+- [ ] Règle : si `stock < seuil`, proposer `quantité cible - stock`, dans la limite du stock disponible en entrepôt
+- [ ] Écran de validation des propositions (valider, modifier la quantité, refuser)
+- [ ] La validation génère un transfert (sortie entrepôt + entrée point de vente) dans une transaction
+
+### Tableau de bord
+- [ ] Nombre de produits en rupture par point de vente
+- [ ] Propositions de réassort en attente
+- [ ] Top 10 des produits les plus vendus sur 30 jours
+- [ ] Indicateurs calculés par le module Python (voir plus bas)
+
+### Utilisateurs et sécurité
+- [ ] Authentification JWT
+- [ ] Rôles : `ROLE_ADMIN` (tout), `ROLE_MANAGER` (validation du réassort), `ROLE_VIEWER` (lecture seule)
+- [ ] Journal d'audit des actions sensibles (validation de réassort, ajustement d'inventaire)
+
+---
+
+## Stack technique
+
+| Couche | Technologies |
+|---|---|
+| Back-end | PHP 8.4, Symfony 7, Doctrine ORM, LexikJWTAuthenticationBundle |
+| Front-end | Vue.js 3 (Composition API), TypeScript, Vite, Pinia, Vue Router |
+| Base de données | PostgreSQL 16 |
+| Statistiques | Python 3.12, psycopg, pandas |
+| Infrastructure | Docker, Docker Compose, Nginx |
+| Qualité | PHPUnit, PHPStan, PHP-CS-Fixer, ESLint, Vitest |
+| CI/CD | GitHub Actions (et `.gitlab-ci.yml` équivalent) |
+
+---
+
+## Architecture
+
+```
+┌────────────────┐    HTTP/JSON     ┌──────────────────────┐
+│  Front Vue.js  │ ───────────────▶ │  API Symfony (REST)  │
+└────────────────┘      (JWT)       └───────────┬──────────┘
+                                                │ Doctrine
+                                    ┌───────────▼──────────┐
+                                    │      PostgreSQL      │
+                                    └───────────▲──────────┘
+                                                │ SELECT + EXECUTE (fonction KPI)
+                                    ┌───────────┴──────────┐
+                                    │    Module Python     │
+                                    │    (indicateurs)     │
+                                    └──────────────────────┘
+```
+
+- L'API est **stateless** et documentée (OpenAPI via NelmioApiDocBundle).
+- La logique métier est dans des **services** dédiés, pas dans les contrôleurs.
+- Le module Python se connecte avec un **rôle PostgreSQL dédié** qui n'a que le droit `SELECT` sur les tables métier. Il n'écrit dans aucune table directement : il enregistre ses résultats dans `kpi_snapshot` en appelant une fonction `SECURITY DEFINER`, sur laquelle il n'a que le droit `EXECUTE`.
+
+---
+
+## Structure du dépôt
+
+```
+stockpilot/
+├── backend/                 # API Symfony
+│   ├── src/
+│   │   ├── Controller/
+│   │   ├── Entity/
+│   │   ├── Repository/
+│   │   ├── Service/         # Logique métier (réassort, mouvements, import CSV)
+│   │   ├── Command/         # Commandes console
+│   │   └── Security/
+│   ├── tests/
+│   │   ├── Unit/
+│   │   └── Functional/
+│   └── migrations/
+├── frontend/                # Application Vue.js
+│   ├── src/
+│   │   ├── views/
+│   │   ├── components/
+│   │   ├── stores/
+│   │   └── api/
+│   └── tests/
+├── analytics/               # Module Python
+│   ├── stockpilot_kpi/
+│   ├── tests/
+│   └── requirements.txt
+├── docker/                  # Dockerfiles et config Nginx
+├── docs/                    # Captures d'écran, schéma de base
+├── docker-compose.yml
+├── Makefile
+├── .github/workflows/ci.yml
+├── .gitlab-ci.yml
+└── README.md
+```
+
+---
+
+## Démarrage rapide
+
+### Prérequis
+- Docker et Docker Compose
+- Make (facultatif, mais recommandé)
+
+### Installation
+
+```bash
+git clone https://github.com/chainstrument/stockpilot.git
+cd stockpilot
+cp .env.dist .env
+make install    # build des images, dépendances, migrations, données de démo
+make up
+```
+
+| Service | URL |
+|---|---|
+| Front | http://localhost:5173 |
+| API | http://localhost:8080/api |
+| Documentation API | http://localhost:8080/api/doc |
+
+### Comptes de démonstration
+
+Créés par les fixtures, **uniquement en environnement de développement** :
+
+| Rôle | Identifiant |
+|---|---|
+| Admin | `admin@stockpilot.local` |
+| Manager | `manager@stockpilot.local` |
+| Lecture seule | `viewer@stockpilot.local` |
+
+Les mots de passe de démo sont définis dans `backend/src/DataFixtures/` et ne doivent jamais être réutilisés ailleurs.
+
+---
+
+## Commandes utiles
+
+```bash
+make test           # Tous les tests (PHPUnit, Vitest, pytest)
+make test-back      # PHPUnit
+make test-front     # Vitest
+make test-analytics # pytest
+make lint           # PHPStan, PHP-CS-Fixer, ESLint
+make kpi            # Calcule les indicateurs avec le module Python
+make replenish      # Lance le calcul des propositions de réassort
+```
+
+---
+
+## Module statistiques (Python)
+
+Le dossier `analytics/` calcule des indicateurs à partir des mouvements de stock :
+
+| Indicateur | Définition |
+|---|---|
+| Taux de rupture | Part des couples produit / point de vente avec un stock à 0 |
+| Rotation des stocks | Ventes sur la période / stock moyen |
+| Couverture en jours | Stock actuel / ventes moyennes journalières sur 30 jours |
+| Produits dormants | Produits sans vente depuis plus de 60 jours |
+
+Les requêtes d'agrégation sont écrites en SQL PostgreSQL (fonctions de fenêtrage, CTE), puis mises en forme avec pandas.
+
+---
+
+## Qualité et CI/CD
+
+À chaque push et pull request, le pipeline exécute :
+
+1. Installation des dépendances (avec cache)
+2. Analyse statique : PHPStan (niveau 8), PHP-CS-Fixer, ESLint
+3. Tests : PHPUnit (avec une base PostgreSQL de test), Vitest, pytest
+4. Build des images Docker
+
+Objectif de couverture : **80 %** sur `backend/src/Service/`.
+
+---
+
+## Sécurité et RGPD
+
+- Mots de passe hachés (algorithme `auto` de Symfony)
+- Aucun secret dans le dépôt : variables d'environnement uniquement, `.env` ignoré par Git
+- Contrôle d'accès par rôles sur chaque route (voters Symfony)
+- Validation systématique des entrées (contraintes Symfony Validator)
+- **Minimisation des données** : seules les données personnelles nécessaires sont stockées (e-mail et nom des utilisateurs)
+- Journal d'audit sans données personnelles superflues
+- Commande `app:user:anonymize` pour anonymiser un utilisateur supprimé tout en gardant l'historique des mouvements
+
+---
+
+## Feuille de route
+
+- [ ] **v0.1** : authentification, utilisateurs, catalogue, points de vente, mouvements de stock
+- [ ] **v0.2** : calcul et validation du réassort, journal d'audit
+- [ ] **v0.3** : tableau de bord et module Python
+- [ ] **v0.4** : import/export CSV, droits RGPD (export des données, anonymisation)
+- [ ] **v1.0** : CI/CD complète, en-têtes de sécurité, documentation finale
+
+Le détail (règles de gestion, récits utilisateur, sécurité, RGPD) est dans les [spécifications fonctionnelles](docs/specs/README.md).
+
+---
+ 
