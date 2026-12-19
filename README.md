@@ -87,7 +87,7 @@ StockPilot couvre ce cycle de bout en bout :
 ```
 
 - L'API est **stateless** et documentée (OpenAPI via NelmioApiDocBundle).
-- L'API se connecte avec le **rôle PostgreSQL `stockpilot_app`**, qui ne peut ni modifier le schéma, ni modifier ou supprimer un mouvement. Seules les migrations et les fixtures utilisent le propriétaire du schéma.
+- L'API se connecte avec le **rôle PostgreSQL `stockpilot_app`**, qui ne peut ni modifier le schéma, ni modifier ou supprimer un mouvement, un transfert ou une entrée du journal d'audit. Seules les migrations et les fixtures utilisent le propriétaire du schéma.
 - Les règles de gestion essentielles sont aussi des **contraintes en base** (`CHECK`, index uniques partiels) : stock jamais négatif, signe des mouvements, un seul entrepôt actif, une seule proposition en attente par produit et magasin.
 - La logique métier est dans des **services** dédiés, pas dans les contrôleurs.
 - Le module Python se connecte avec un **rôle PostgreSQL dédié** qui n'a que le droit `SELECT` sur les tables métier. Il n'écrit dans aucune table directement : il enregistre ses résultats dans `kpi_snapshot` en appelant une fonction `SECURITY DEFINER`, sur laquelle il n'a que le droit `EXECUTE`.
