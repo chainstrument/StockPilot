@@ -1,0 +1,4 @@
+# Toutes les routes des contrôleurs sont servies sous /api
+controllers:
+    resource: routing.controllers
+    prefix: /api
