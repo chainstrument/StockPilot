@@ -1,0 +1,10 @@
+# Secrets locaux
+/.env
+
+# Back-end
+/backend/vendor/
+/backend/var/
+
+# Front-end
+/frontend/node_modules/
+/frontend/dist/
