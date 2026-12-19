@@ -1,0 +1,40 @@
+/* Couleurs choisies pour un contraste conforme au RGAA niveau AA (ENF-05) */
+:root {
+  --color-text: #1b1f24;
+  --color-background: #ffffff;
+  --color-surface: #f2f4f7;
+  --color-link: #0b57d0;
+  --color-focus: #0b57d0;
+  --color-success: #1a7f37;
+  --color-danger: #c62828;
+
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+a {
+  color: var(--color-link);
+}
+
+/* Focus toujours visible pour la navigation au clavier */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

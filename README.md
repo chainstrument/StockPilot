@@ -172,11 +172,11 @@ Les mots de passe de démo sont définis dans `backend/src/DataFixtures/` et ne 
 ## Commandes utiles
 
 ```bash
-make test           # Tous les tests (PHPUnit, Vitest, pytest)
+make test           # Tous les tests
 make test-back      # PHPUnit
 make test-front     # Vitest
 make test-analytics # pytest
-make lint           # PHPStan, PHP-CS-Fixer, ESLint
+make lint           # PHPStan, PHP-CS-Fixer, Oxlint, ESLint, Prettier, vue-tsc
 make kpi            # Calcule les indicateurs avec le module Python
 make replenish      # Lance le calcul des propositions de réassort
 ```
@@ -204,10 +204,11 @@ Les requêtes d'agrégation sont écrites en SQL PostgreSQL (fonctions de fenêt
 
 | Étape | Back-end | Front-end | Analytics |
 |---|---|---|---|
-| Dépendances (avec cache) | Composer | npm *(T-03)* | pip *(US-21)* |
-| Style | PHP-CS-Fixer | ESLint *(T-03)* | — |
-| Analyse statique | PHPStan niveau 8 | vue-tsc *(T-03)* | — |
-| Tests | PHPUnit, avec un PostgreSQL 16 de test | Vitest *(T-03)* | pytest *(US-21)* |
+| Dépendances (avec cache) | Composer | npm | pip *(US-21)* |
+| Style | PHP-CS-Fixer | Oxlint, ESLint (dont accessibilité), Prettier | — |
+| Analyse statique | PHPStan niveau 8 | vue-tsc | — |
+| Tests | PHPUnit, avec un PostgreSQL 16 de test | Vitest | pytest *(US-21)* |
+| Build | — | Vite | — |
 
 À venir (T-08) : audits de dépendances, détection de secrets, build des images Docker, couverture de code.
 
