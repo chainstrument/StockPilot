@@ -119,7 +119,7 @@ stockpilot/
 │   └── requirements.txt
 ├── docker/                  # Dockerfiles et config Nginx
 ├── docs/                    # Captures d'écran, schéma de base
-├── docker-compose.yml
+├── compose.yaml
 ├── Makefile
 ├── .github/workflows/ci.yml
 ├── .gitlab-ci.yml
@@ -132,23 +132,27 @@ stockpilot/
 
 ### Prérequis
 - Docker et Docker Compose
-- Make (facultatif, mais recommandé)
+- Make (sous Debian / Ubuntu / WSL : `sudo apt install make`)
 
 ### Installation
 
 ```bash
-git clone https://github.com/chainstrument/stockpilot.git
-cd stockpilot
-cp .env.dist .env
-make install    # build des images, dépendances, migrations, données de démo
-make up
+git clone https://github.com/chainstrument/StockPilot.git
+cd StockPilot
+make install    # crée .env (mot de passe PostgreSQL aléatoire), construit les images, démarre
 ```
+
+Ensuite, `make up` et `make down` démarrent et arrêtent l'environnement. `make help` liste toutes les commandes.
 
 | Service | URL |
 |---|---|
 | Front | http://localhost:5173 |
-| API | http://localhost:8080/api |
-| Documentation API | http://localhost:8080/api/doc |
+| API | http://localhost:8180/api |
+| Documentation API | http://localhost:8180/api/doc |
+| E-mails de développement (Mailpit) | http://localhost:8125 |
+| PostgreSQL | `localhost:5442` (identifiants dans `.env`) |
+
+Les ports ne sont ouverts que sur `127.0.0.1`. En cas de conflit avec un autre projet, changez-les dans `.env`.
 
 ### Comptes de démonstration
 
