@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Database;
 
+use App\Enum\ActionAudit;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -137,6 +138,27 @@ final class ContraintesTest extends KernelTestCase
         $this->assertRefuse(self::CHECK, fn () => $this->utilisateur('Camille@StockPilot.local'));
     }
 
+    // Journal d'audit
+
+    public function testChaqueActionEstAccepteeParLaBase(): void
+    {
+        foreach (ActionAudit::cases() as $action) {
+            $this->entreeAudit($action->value, $action->estUnEvenementDeConnexion() ? '203.0.113.7' : null);
+        }
+
+        self::assertSame(\count(ActionAudit::cases()), (int) $this->db->fetchOne('SELECT count(*) FROM journal_audit'));
+    }
+
+    public function testActionInconnueRefusee(): void
+    {
+        $this->assertRefuse(self::CHECK, fn () => $this->entreeAudit('ACTION_INCONNUE'));
+    }
+
+    public function testAdresseIpRefuseeHorsConnexion(): void
+    {
+        $this->assertRefuse(self::CHECK, fn () => $this->entreeAudit('PERTE', '203.0.113.7')); // RG-SEC-11
+    }
+
     // Droits du rôle applicatif
 
     public function testMouvementNonModifiable(): void
@@ -152,6 +174,21 @@ final class ContraintesTest extends KernelTestCase
     public function testTransfertNonModifiable(): void
     {
         $this->assertRefuse(self::DROIT_INSUFFISANT, fn () => $this->db->executeStatement('UPDATE transfert SET cree_le = now()'));
+    }
+
+    public function testJournalAuditNonModifiable(): void
+    {
+        $this->assertRefuse(self::DROIT_INSUFFISANT, fn () => $this->db->executeStatement('UPDATE journal_audit SET avant = NULL'));
+    }
+
+    public function testJournalAuditNonSupprimable(): void
+    {
+        $this->assertRefuse(self::DROIT_INSUFFISANT, fn () => $this->db->executeStatement('DELETE FROM journal_audit'));
+    }
+
+    public function testJournalAuditNonVidable(): void
+    {
+        $this->assertRefuse(self::DROIT_INSUFFISANT, fn () => $this->db->executeStatement('TRUNCATE journal_audit'));
     }
 
     public function testCreationDeTableInterdite(): void
@@ -238,6 +275,14 @@ final class ContraintesTest extends KernelTestCase
             'INSERT INTO proposition_reassort (produit_id, magasin_id, quantite_calculee, statut, modifiee, cree_le, mis_a_jour_le)
              VALUES (?, ?, 5, ?, false, now(), now())',
             [$produit, $magasin, $statut],
+        );
+    }
+
+    private function entreeAudit(string $action, ?string $adresseIp = null): void
+    {
+        $this->db->executeStatement(
+            'INSERT INTO journal_audit (action, adresse_ip, cree_le) VALUES (?, ?, now())',
+            [$action, $adresseIp],
         );
     }
 }

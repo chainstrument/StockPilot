@@ -3,7 +3,7 @@
 -- Le propriétaire du schéma (POSTGRES_USER) crée les tables par les migrations.
 -- L'API se connecte avec stockpilot_app, qui ne peut que lire et écrire des données :
 -- ni créer, ni modifier, ni supprimer de table. Les migrations retirent ensuite
--- UPDATE et DELETE sur les tables immuables (mouvement, transfert).
+-- UPDATE et DELETE sur les tables immuables (mouvement, transfert, journal_audit).
 --
 -- Exécuté par le propriétaire sur chaque base, à chaque « make db » : idempotent.
 -- Usage : psql -v app_password=... -d <base> -f roles.sql
