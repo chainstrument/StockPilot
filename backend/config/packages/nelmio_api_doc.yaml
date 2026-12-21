@@ -4,6 +4,49 @@ nelmio_api_doc:
             title: StockPilot API
             description: API REST de gestion de stock et de réassort multi-points de vente.
             version: 0.1.0
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+        # Toutes les routes exigent un jeton d'accès, sauf celles qui déclarent « security: [] »
+        security:
+            - Bearer: []
+        paths:
+            # Route traitée par le pare-feu « login », sans contrôleur
+            /api/login:
+                post:
+                    tags: [Authentification]
+                    summary: Se connecter
+                    description: >-
+                        Renvoie un jeton d'accès JWT valable 15 minutes et dépose le cookie de
+                        renouvellement (HttpOnly, Secure, SameSite=Strict). Au plus 5 tentatives
+                        en 15 minutes par couple e-mail / adresse IP.
+                    security: []
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    type: object
+                                    required: [email, motDePasse]
+                                    properties:
+                                        email: { type: string, format: email }
+                                        motDePasse: { type: string, format: password }
+                    responses:
+                        '200':
+                            description: Connexion réussie
+                            content:
+                                application/json:
+                                    schema:
+                                        type: object
+                                        properties:
+                                            token: { type: string }
+                        '401':
+                            description: E-mail ou mot de passe incorrect, ou compte désactivé (même réponse)
+                        '429':
+                            description: Trop de tentatives
     areas:
         # Documente toutes les routes de l'API, sauf la documentation elle-même
         path_patterns:

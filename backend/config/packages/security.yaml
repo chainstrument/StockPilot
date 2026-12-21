@@ -11,19 +11,41 @@ security:
         utilisateurs:
             entity:
                 class: App\Entity\Utilisateur
-                property: email
 
     firewalls:
         dev:
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
-        main:
-            # API sans état : l'authentification par JWT arrive avec US-01
+        # Connexion par e-mail et mot de passe (US-01)
+        login:
+            pattern: ^/api/login$
             stateless: true
-            lazy: true
             provider: utilisateurs
+            user_checker: App\Security\VerificateurCompte
+            json_login:
+                check_path: api_login
+                username_path: email
+                password_path: motDePasse
+                success_handler: App\Security\ConnexionReussieHandler
+                failure_handler: App\Security\ConnexionEchoueeHandler
+            # Au plus 5 tentatives en 15 minutes par couple e-mail / IP (RG-SEC-03)
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+        # Reste de l'API : jeton d'accès JWT dans l'en-tête Authorization (RG-SEC-01)
+        main:
+            stateless: true
+            provider: utilisateurs
+            user_checker: App\Security\VerificateurCompte
+            jwt: ~
 
-    access_control: []
+    # Refus par défaut : toute route de l'API exige une authentification,
+    # sauf celles listées ici comme publiques
+    access_control:
+        - { path: ^/api/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/doc, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

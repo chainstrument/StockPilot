@@ -24,7 +24,7 @@ final class HealthController
     }
 
     #[Route('/health', name: 'api_health', methods: ['GET'])]
-    #[OA\Get(summary: "État de l'API et de la base de données", tags: ['Supervision'])]
+    #[OA\Get(summary: "État de l'API et de la base de données", tags: ['Supervision'], security: [])]
     #[OA\Response(
         response: 200,
         description: 'API et base de données disponibles',

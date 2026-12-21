@@ -17,7 +17,12 @@ export default defineConfig({
     // En développement, /api est relayé vers l'API : le front et l'API partagent
     // la même origine (pas de CORS, cookie de renouvellement SameSite=Strict utilisable).
     proxy: {
-      '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:8180',
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8180',
+        // Transmet l'adresse IP du navigateur (X-Forwarded-For) : journal d'audit et
+        // limitation des tentatives de connexion (RG-SEC-03, RG-SEC-11)
+        xfwd: true,
+      },
     },
   },
 })

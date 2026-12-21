@@ -24,6 +24,14 @@ export default defineConfigWithVueTs(
 
   // Accessibilité des templates (ENF-05)
   ...pluginVueA11y.configs['flat/recommended'],
+  {
+    name: 'app/accessibilite',
+    rules: {
+      // Un libellé est associé à son champ par for/id ou en l'englobant (RGAA 11.1) :
+      // l'une des deux méthodes suffit
+      'vuejs-accessibility/label-has-for': ['error', { required: { some: ['nesting', 'id'] } }],
+    },
+  },
 
   {
     name: 'app/securite',
