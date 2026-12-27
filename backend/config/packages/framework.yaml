@@ -10,6 +10,12 @@ framework:
             # Champs inconnus refusés lors de la désérialisation des DTO
             allow_extra_attributes: false
 
+    # Proxies dont l'en-tête X-Forwarded-For est pris en compte : sans cela, l'adresse IP
+    # vue par l'API serait celle du proxy, pour tous les utilisateurs (journal d'audit,
+    # limitation des tentatives de connexion par IP)
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
     #esi: true
     #fragments: true
 

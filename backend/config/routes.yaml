@@ -2,3 +2,8 @@
 controllers:
     resource: routing.controllers
     prefix: /api
+
+# Traitée par le pare-feu « login » (config/packages/security.yaml), sans contrôleur
+api_login:
+    path: /api/login
+    methods: [POST]

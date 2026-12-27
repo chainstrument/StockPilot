@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { ApiError } from '@/api/errors'
 
 export type Role = 'ROLE_ADMIN' | 'ROLE_MANAGER' | 'ROLE_VIEWER'
 
@@ -15,6 +16,7 @@ const INHERITED_ROLES: Record<Role, Role[]> = {
   ROLE_VIEWER: ['ROLE_VIEWER'],
 }
 
+const LOGIN_URL = '/api/login'
 const REFRESH_URL = '/api/token/refresh'
 
 /**
@@ -53,6 +55,32 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value?.roles.some((owned) => INHERITED_ROLES[owned]?.includes(role)) ?? false
   }
 
+  /**
+   * Connexion par e-mail et mot de passe (US-01). L'API dépose aussi le cookie
+   * de renouvellement. Lève une ApiError en cas de refus (401, 429).
+   */
+  async function login(email: string, motDePasse: string): Promise<void> {
+    const response = await fetch(LOGIN_URL, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, motDePasse }),
+    })
+
+    if (!response.ok) {
+      throw await ApiError.fromResponse(response)
+    }
+
+    const { token } = (await response.json()) as { token?: unknown }
+    if (typeof token === 'string') {
+      setToken(token)
+    }
+
+    if (!isAuthenticated.value) {
+      throw new ApiError(500, 'Réponse inattendue', 'La connexion a échoué. Réessayez.')
+    }
+  }
+
   // Une seule demande de renouvellement à la fois, partagée par les appels simultanés
   let pendingRefresh: Promise<boolean> | null = null
 
@@ -87,7 +115,7 @@ export const useAuthStore = defineStore('auth', () => {
     return false
   }
 
-  return { accessToken, user, isAuthenticated, setToken, clear, hasRole, refresh }
+  return { accessToken, user, isAuthenticated, setToken, clear, hasRole, login, refresh }
 })
 
 function decodePayload(token: string): User | null {

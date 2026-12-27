@@ -18,6 +18,7 @@ services:
       # Propriétaire du schéma : migrations et fixtures uniquement (voir Makefile)
       DATABASE_OWNER_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}?serverVersion=16&charset=utf8
       MAILER_DSN: smtp://mailer:1025
+      JWT_SECRET: ${JWT_SECRET}
     depends_on:
       database:
         condition: service_healthy

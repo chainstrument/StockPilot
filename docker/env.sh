@@ -1,6 +1,6 @@
 #!/bin/sh
 # Crée .env à partir de .env.dist, ou y ajoute les variables apparues depuis sa création.
-# Les mots de passe (*_PASSWORD) vides sont générés au hasard. Les valeurs existantes
+# Les mots de passe (*_PASSWORD) et les clés (*_SECRET) vides sont générés au hasard. Les valeurs existantes
 # ne sont jamais modifiées.
 set -eu
 
@@ -17,6 +17,7 @@ while IFS= read -r line; do
         HOST_UID) value=$(id -u) ;;
         HOST_GID) value=$(id -g) ;;
         *_PASSWORD) [ -n "$value" ] || value=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n') ;;
+        *_SECRET) [ -n "$value" ] || value=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n') ;;
     esac
 
     echo "$key=$value" >> .env

@@ -87,6 +87,7 @@ StockPilot couvre ce cycle de bout en bout :
 ```
 
 - L'API est **stateless** et documentée (OpenAPI via NelmioApiDocBundle).
+- **Refus par défaut** : toute route de l'API exige un jeton d'accès JWT (15 minutes, gardé en mémoire par le front), sauf `/api/login`, `/api/health` et la documentation. Le jeton de renouvellement voyage dans un cookie `HttpOnly` et seule son empreinte est stockée en base.
 - L'API se connecte avec le **rôle PostgreSQL `stockpilot_app`**, qui ne peut ni modifier le schéma, ni modifier ou supprimer un mouvement, un transfert ou une entrée du journal d'audit. Seules les migrations et les fixtures utilisent le propriétaire du schéma.
 - Les règles de gestion essentielles sont aussi des **contraintes en base** (`CHECK`, index uniques partiels) : stock jamais négatif, signe des mouvements, un seul entrepôt actif, une seule proposition en attente par produit et magasin.
 - La logique métier est dans des **services** dédiés, pas dans les contrôleurs.
